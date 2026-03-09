@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diário de Dor — Turk & Melzack</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-light: #dbeafe;
+      --accent: #0ea5e9;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --warn: #f59e0b;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* ── NAV ── */
+    nav {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,.15);
+    }
+    nav h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: .3px; }
+    nav span { font-size: .82rem; opacity: .85; }
+    .nav-tabs { display: flex; gap: 6px; }
+    .nav-tab {
+      background: rgba(255,255,255,.15);
+      border: none;
+      color: #fff;
+      padding: 7px 18px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: .88rem;
+      transition: background .2s;
+    }
+    .nav-tab.active, .nav-tab:hover { background: rgba(255,255,255,.3); }
+
+    /* ── LAYOUT ── */
+    .page { display: none; max-width: 760px; margin: 0 auto; padding: 28px 16px 60px; }
+    .page.active { display: block; }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.04);
+    }
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title .icon { font-size: 1.2rem; }
+
+    /* ── PERIOD TABS ── */
+    .period-tabs { display: flex; gap: 8px; margin-bottom: 22px; }
+    .period-tab {
+      flex: 1;
+      padding: 10px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: var(--card);
+      cursor: pointer;
+      text-align: center;
+      font-size: .9rem;
+      font-weight: 600;
+      color: var(--muted);
+      transition: all .2s;
+    }
+    .period-tab.active {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+    .period-tab .check { color: var(--success); margin-left: 5px; }
+
+    /* ── FORM ELEMENTS ── */
+    label { display: block; font-size: .88rem; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+    .sublabel { font-size: .78rem; color: var(--muted); font-weight: 400; margin-left: 4px; }
+    .field { margin-bottom: 18px; }
+
+    input[type=text], input[type=number], select, textarea {
+      width: 100%;
+      padding: 10px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: .92rem;
+      color: var(--text);
+      background: #fff;
+      transition: border-color .2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    textarea { resize: vertical; min-height: 72px; }
+
+    /* ── VAS SLIDER ── */
+    .vas-wrap { position: relative; padding: 0 0 22px; }
+    .vas-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: .75rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    input[type=range] {
+      width: 100%;
+      accent-color: var(--primary);
+      height: 6px;
+      cursor: pointer;
+    }
+    .vas-value {
+      text-align: center;
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    /* ── CHECKBOX GRID ── */
+    .check-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 8px;
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      cursor: pointer;
+      font-size: .85rem;
+      transition: all .18s;
+      user-select: none;
+    }
+    .check-item input { accent-color: var(--primary); width: 15px; height: 15px; cursor: pointer; }
+    .check-item:has(input:checked) {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* ── MOOD SELECTOR ── */
+    .mood-grid {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .mood-btn {
+      padding: 8px 14px;
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      background: var(--bg);
+      cursor: pointer;
+      font-size: .85rem;
+      transition: all .18s;
+    }
+    .mood-btn.selected {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* ── BODY MAP ── */
+    .body-map-wrap { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+    .body-map-wrap svg { width: 120px; flex-shrink: 0; cursor: pointer; }
+    .body-region {
+      fill: #e2e8f0;
+      stroke: #94a3b8;
+      stroke-width: 1;
+      transition: fill .15s;
+      cursor: pointer;
+    }
+    .body-region:hover { fill: #bfdbfe; }
+    .body-region.selected { fill: #3b82f6; stroke: #1d4ed8; }
+    .body-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .body-tag {
+      background: var(--primary);
+      color: #fff;
+      border-radius: 14px;
+      padding: 4px 11px;
+      font-size: .8rem;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .body-tag button { background: none; border: none; color: #fff; cursor: pointer; font-size: 1rem; line-height: 1; padding: 0; }
+    .body-hint { font-size: .78rem; color: var(--muted); margin-top: 6px; }
+
+    /* ── SUBMIT ── */
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .2s;
+      margin-top: 4px;
+    }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-secondary {
+      padding: 9px 20px;
+      background: var(--card);
+      color: var(--primary);
+      border: 2px solid var(--primary);
+      border-radius: 8px;
+      font-size: .88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .btn-secondary:hover { background: var(--primary-light); }
+    .btn-danger {
+      padding: 9px 20px;
+      background: #fee2e2;
+      color: var(--danger);
+      border: 2px solid #fca5a5;
+      border-radius: 8px;
+      font-size: .88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #1e293b;
+      color: #fff;
+      padding: 12px 22px;
+      border-radius: 24px;
+      font-size: .9rem;
+      font-weight: 600;
+      box-shadow: 0 4px 20px rgba(0,0,0,.25);
+      transition: transform .3s;
+      z-index: 999;
+      white-space: nowrap;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ── HISTORY TABLE ── */
+    .history-filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; align-items: center; }
+    .history-filters input, .history-filters select { width: auto; flex: 1; min-width: 130px; }
+    .tbl-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+    th {
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 12px;
+      text-align: left;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tr:hover td { background: var(--primary-light); }
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 10px;
+      font-size: .78rem;
+      font-weight: 700;
+    }
+    .badge-manha { background: #fef3c7; color: #92400e; }
+    .badge-tarde  { background: #dbeafe; color: #1e40af; }
+    .badge-noite  { background: #ede9fe; color: #5b21b6; }
+
+    /* ── ANALYSIS ── */
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+    }
+    .stat-box .val { font-size: 2rem; font-weight: 800; color: var(--primary); }
+    .stat-box .lbl { font-size: .78rem; color: var(--muted); margin-top: 4px; }
+    .chart-box { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+    .chart-box h3 { font-size: .92rem; font-weight: 700; margin-bottom: 14px; color: var(--text); }
+    .chart-box canvas { max-height: 260px; }
+
+    /* ── DATE DISPLAY ── */
+    .date-display {
+      text-align: center;
+      font-size: .95rem;
+      color: var(--muted);
+      margin-bottom: 20px;
+      font-weight: 500;
+    }
+
+    /* ── EMPTY STATE ── */
+    .empty {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+    }
+    .empty .icon { font-size: 3rem; margin-bottom: 12px; }
+
+    @media (max-width: 500px) {
+      nav { flex-direction: column; gap: 10px; align-items: flex-start; }
+      .period-tabs { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div>
+    <h1>📋 Diário de Dor</h1>
+    <span>Turk &amp; Melzack (2011)</span>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('registo')">Registo</button>
+    <button class="nav-tab" onclick="showPage('historico')">Histórico</button>
+    <button class="nav-tab" onclick="showPage('analise')">Análise</button>
+  </div>
+</nav>
+
+<!-- ════════════════════════════════
+     PÁGINA: REGISTO
+════════════════════════════════ -->
+<div id="page-registo" class="page active">
+
+  <div class="date-display" id="date-display"></div>
+
+  <div class="period-tabs">
+    <div class="period-tab active" id="tab-manha" onclick="setPeriod('manha')">🌅 Manhã <span class="check" id="chk-manha"></span></div>
+    <div class="period-tab" id="tab-tarde"  onclick="setPeriod('tarde')">☀️ Tarde <span class="check" id="chk-tarde"></span></div>
+    <div class="period-tab" id="tab-noite"  onclick="setPeriod('noite')">🌙 Noite <span class="check" id="chk-noite"></span></div>
+  </div>
+
+  <!-- ── INTENSIDADE ── -->
+  <div class="card">
+    <div class="card-title"><span class="icon">🔴</span> Intensidade da Dor <span class="sublabel">(Escala VAS 0–10)</span></div>
+    <div class="vas-value" id="vas-display">0</div>
+    <div class="vas-wrap">
+      <input type="range" id="vas" min="0" max="10" step="1" value="0"
+        oninput="document.getElementById('vas-display').textContent=this.value; updateVasColor(this.value)">
+      <div class="vas-labels">
+        <span>0 — Sem dor</span>
+        <span>5 — Moderada</span>
+        <span>10 — Insuportável</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── LOCALIZAÇÃO ── -->
+  <div class="card">
+    <div class="card-title"><span class="icon">📍</span> Localização da Dor</div>
+    <div class="body-map-wrap">
+      <div>
+        <svg viewBox="0 0 100 220" id="body-svg" xmlns="http://www.w3.org/2000/svg">
+          <!-- Head -->
+          <ellipse class="body-region" id="reg-cabeca" cx="50" cy="18" rx="16" ry="16"
+            onclick="toggleRegion('Cabeça','reg-cabeca')"/>
+          <!-- Neck -->
+          <rect class="body-region" id="reg-pescoco" x="43" y="33" width="14" height="12" rx="3"
+            onclick="toggleRegion('Pescoço','reg-pescoco')"/>
+          <!-- Shoulders -->
+          <ellipse class="body-region" id="reg-ombro-e" cx="26" cy="52" rx="12" ry="8"
+            onclick="toggleRegion('Ombro Esq.','reg-ombro-e')"/>
+          <ellipse class="body-region" id="reg-ombro-d" cx="74" cy="52" rx="12" ry="8"
+            onclick="toggleRegion('Ombro Dir.','reg-ombro-d')"/>
+          <!-- Thorax -->
+          <rect class="body-region" id="reg-torax" x="33" y="45" width="34" height="36" rx="5"
+            onclick="toggleRegion('Tórax','reg-torax')"/>
+          <!-- Abdomen -->
+          <rect class="body-region" id="reg-abdomen" x="33" y="82" width="34" height="28" rx="4"
+            onclick="toggleRegion('Abdómen','reg-abdomen')"/>
+          <!-- Arms -->
+          <rect class="body-region" id="reg-braco-e" x="14" y="60" width="11" height="34" rx="5"
+            onclick="toggleRegion('Braço Esq.','reg-braco-e')"/>
+          <rect class="body-region" id="reg-braco-d" x="75" y="60" width="11" height="34" rx="5"
+            onclick="toggleRegion('Braço Dir.','reg-braco-d')"/>
+          <!-- Forearms -->
+          <rect class="body-region" id="reg-anteb-e" x="11" y="96" width="10" height="28" rx="4"
+            onclick="toggleRegion('Antebraço Esq.','reg-anteb-e')"/>
+          <rect class="body-region" id="reg-anteb-d" x="79" y="96" width="10" height="28" rx="4"
+            onclick="toggleRegion('Antebraço Dir.','reg-anteb-d')"/>
+          <!-- Hands -->
+          <ellipse class="body-region" id="reg-mao-e" cx="16" cy="136" rx="7" ry="9"
+            onclick="toggleRegion('Mão Esq.','reg-mao-e')"/>
+          <ellipse class="body-region" id="reg-mao-d" cx="84" cy="136" rx="7" ry="9"
+            onclick="toggleRegion('Mão Dir.','reg-mao-d')"/>
+          <!-- Pelvis/Lower back -->
+          <rect class="body-region" id="reg-lombar" x="33" y="111" width="34" height="20" rx="4"
+            onclick="toggleRegion('Lombar/Anca','reg-lombar')"/>
+          <!-- Thighs -->
+          <rect class="body-region" id="reg-coxa-e" x="33" y="133" width="15" height="32" rx="5"
+            onclick="toggleRegion('Coxa Esq.','reg-coxa-e')"/>
+          <rect class="body-region" id="reg-coxa-d" x="52" y="133" width="15" height="32" rx="5"
+            onclick="toggleRegion('Coxa Dir.','reg-coxa-d')"/>
+          <!-- Legs -->
+          <rect class="body-region" id="reg-perna-e" x="34" y="167" width="13" height="30" rx="4"
+            onclick="toggleRegion('Perna Esq.','reg-perna-e')"/>
+          <rect class="body-region" id="reg-perna-d" x="53" y="167" width="13" height="30" rx="4"
+            onclick="toggleRegion('Perna Dir.','reg-perna-d')"/>
+          <!-- Feet -->
+          <ellipse class="body-region" id="reg-pe-e" cx="40" cy="207" rx="9" ry="7"
+            onclick="toggleRegion('Pé Esq.','reg-pe-e')"/>
+          <ellipse class="body-region" id="reg-pe-d" cx="60" cy="207" rx="9" ry="7"
+            onclick="toggleRegion('Pé Dir.','reg-pe-d')"/>
+        </svg>
+        <div class="body-hint">Clique nas regiões</div>
+      </div>
+      <div style="flex:1">
+        <div class="body-tags" id="body-tags-display">
+          <span style="color:var(--muted);font-size:.82rem">Nenhuma região seleccionada</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── QUALIDADE ── -->
+  <div class="card">
+    <div class="card-title"><span class="icon">💬</span> Qualidade da Dor <span class="sublabel">(seleccione todas as aplicáveis)</span></div>
+    <div class="check-grid" id="quality-grid">
+      <!-- preenchido por JS -->
+    </div>
+  </div>
+
+  <!-- ── FACTORES ── -->
+  <div class="card">
+    <div class="card-title"><span class="icon">🔍</span> Factores Modificadores</div>
+    <div class="field">
+      <label>O que agravou a dor? <span class="sublabel">(seleccione todas as aplicáveis)</span></label>
+      <div class="check-grid" id="aggravate-grid"></div>
+    </div>
+    <div class="field">
+      <label>O que aliviou a dor? <span class="sublabel">(seleccione todas as aplicáveis)</span></label>
+      <div class="check-grid" id="relieve-grid"></div>
+    </div>
+  </div>
+
+  <!-- ── IMPACTO ── -->
+  <div class="card">
+    <div class="card-title"><span class="icon">⚡</span> Impacto nas Actividades</div>
+    <div class="field">
+      <label>Interferência com actividades diárias <span class="sublabel">(0 = nenhuma, 10 = total)</span></label>
+      <div class="vas-value" id="interfere-display" style="font-size:1.5rem">0</div>
+      <input type="range" id="interfere" min="0" max="10" step="1" value="0"
+        oninput="document.getElementById('interfere-display').textContent=this.value">
+      <div class="vas-labels"><span>0 — Nenhuma</span><span>10 — Incapacitante</span></div>
+    </div>
+    <div class="field">
+      <label>Actividades limitadas <span class="sublabel">(seleccione)</span></label>
+      <div class="check-grid" id="activities-grid"></div>
+    </div>
+  </div>
+
+  <!-- ── HUMOR ── -->
+  <div class="card">
+    <div class="card-title"><span class="icon">😔</span> Estado de Humor</div>
+    <div class="field">
+      <label>Como se sente agora?</label>
+      <div class="mood-grid" id="mood-grid"></div>
+    </div>
+    <div class="field" style="margin-top:14px">
+      <label>Qualidade do sono <span class="sublabel">(última noite — omitir se manhã)</span></label>
+      <div class="vas-value" id="sleep-display" style="font-size:1.5rem">—</div>
+      <input type="range" id="sleep" min="0" max="10" step="1" value="5"
+        oninput="document.getElementById('sleep-display').textContent=this.value">
+      <div class="vas-labels"><span>0 — Muito mau</span><span>10 — Excelente</span></div>
+    </div>
+  </div>
+
+  <!-- ── MEDICAÇÃO ── -->
+  <div class="card">
+    <div class="card-title"><span class="icon">💊</span> Medicação</div>
+    <div class="field">
+      <label>Medicação tomada neste período</label>
+      <input type="text" id="medication" placeholder="Ex.: Ibuprofeno 400 mg, Paracetamol 1 g…">
+    </div>
+    <div class="field">
+      <label>Alívio obtido com medicação <span class="sublabel">(se tomou)</span></label>
+      <div class="vas-value" id="med-relief-display" style="font-size:1.5rem">—</div>
+      <input type="range" id="med-relief" min="0" max="10" step="1" value="5"
+        oninput="document.getElementById('med-relief-display').textContent=this.value">
+      <div class="vas-labels"><span>0 — Nenhum alívio</span><span>10 — Alívio total</span></div>
+    </div>
+  </div>
+
+  <!-- ── NOTAS ── -->
+  <div class="card">
+    <div class="card-title"><span class="icon">📝</span> Notas Livres</div>
+    <textarea id="notes" placeholder="Outros comentários relevantes sobre este período…"></textarea>
+  </div>
+
+  <button class="btn-primary" onclick="saveEntry()">💾 Guardar Registo</button>
+</div>
+
+<!-- ════════════════════════════════
+     PÁGINA: HISTÓRICO
+════════════════════════════════ -->
+<div id="page-historico" class="page">
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-title"><span class="icon">🗓️</span> Histórico de Registos</div>
+    <div class="history-filters">
+      <input type="date" id="filter-from" onchange="renderHistory()">
+      <span style="color:var(--muted);font-size:.85rem">até</span>
+      <input type="date" id="filter-to" onchange="renderHistory()">
+      <select id="filter-period" onchange="renderHistory()">
+        <option value="">Todos os períodos</option>
+        <option value="manha">Manhã</option>
+        <option value="tarde">Tarde</option>
+        <option value="noite">Noite</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+      <button class="btn-secondary" onclick="exportCSV()">⬇️ Exportar CSV</button>
+      <button class="btn-secondary" onclick="exportJSON()">⬇️ Exportar JSON</button>
+      <button class="btn-danger" onclick="clearAllData()">🗑️ Apagar Tudo</button>
+    </div>
+    <div class="tbl-wrap">
+      <table id="history-table">
+        <thead>
+          <tr>
+            <th>Data</th><th>Período</th><th>Dor</th><th>Localização</th>
+            <th>Qualidade</th><th>Humor</th><th>Medicação</th><th>Interferência</th>
+          </tr>
+        </thead>
+        <tbody id="history-body"></tbody>
+      </table>
+    </div>
+    <div id="history-empty" class="empty" style="display:none">
+      <div class="icon">📭</div>
+      <div>Nenhum registo encontrado.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+     PÁGINA: ANÁLISE
+════════════════════════════════ -->
+<div id="page-analise" class="page">
+
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-title"><span class="icon">📊</span> Análise dos Dados</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <label style="margin:0;font-size:.88rem">Período de análise:</label>
+      <select id="analysis-range" onchange="renderAnalysis()" style="width:auto">
+        <option value="7">Últimos 7 dias</option>
+        <option value="14">Últimos 14 dias</option>
+        <option value="30" selected>Últimos 30 dias</option>
+        <option value="90">Últimos 90 dias</option>
+        <option value="0">Todos os dados</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="stat-grid" id="stat-grid"></div>
+
+  <div class="chart-box">
+    <h3>📈 Evolução da Intensidade da Dor</h3>
+    <canvas id="chart-vas"></canvas>
+  </div>
+  <div class="chart-box">
+    <h3>⚡ Interferência nas Actividades</h3>
+    <canvas id="chart-interfere"></canvas>
+  </div>
+  <div class="chart-box">
+    <h3>🗺️ Localizações Mais Frequentes</h3>
+    <canvas id="chart-location"></canvas>
+  </div>
+  <div class="chart-box">
+    <h3>💬 Qualidades da Dor</h3>
+    <canvas id="chart-quality"></canvas>
+  </div>
+  <div class="chart-box">
+    <h3>😔 Humor Predominante</h3>
+    <canvas id="chart-mood"></canvas>
+  </div>
+  <div class="chart-box">
+    <h3>🌅🌙 Dor por Período do Dia</h3>
+    <canvas id="chart-period"></canvas>
+  </div>
+
+  <div id="analysis-empty" class="empty" style="display:none">
+    <div class="icon">📉</div>
+    <div>Sem dados suficientes para análise.<br>Complete alguns registos primeiro.</div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ════════════════════════════════
+// DADOS ESTÁTICOS
+// ════════════════════════════════
+const QUALITIES = [
+  'Latejante','Pulsátil','Tipo pontada','Aguda','Cãibra','Roedora','Quente/ardente',
+  'Pesada','Difusa','Elétrica/choque','Formigueiro','Pressão','Surda','Pulsante contínua'
+];
+const AGGRAVATE = [
+  'Movimento','Postura estática','Frio','Calor','Stress','Esforço físico','Após refeição',
+  'Noite','Toque/pressão','Fadiga'
+];
+const RELIEVE = [
+  'Repouso','Calor local','Frio local','Medicação','Massagem','Posição específica',
+  'Distracção','Exercício suave','Sono'
+];
+const ACTIVITIES = [
+  'Caminhar','Subir escadas','Trabalho','Actividades domésticas','Sono/descanso',
+  'Relações sociais','Exercício','Conduzir','Ler/concentrar','Higiene pessoal'
+];
+const MOODS = [
+  '😊 Bem', '😐 Neutro', '😔 Triste', '😤 Frustrado', '😰 Ansioso',
+  '😤 Irritável', '😴 Exausto', '🤞 Esperançoso'
+];
+
+// ════════════════════════════════
+// ESTADO
+// ════════════════════════════════
+let currentPeriod = 'manha';
+let selectedRegions = [];
+let selectedMood = '';
+let chartInstances = {};
+
+// ════════════════════════════════
+// INIT
+// ════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  buildCheckGrids();
+  updateDateDisplay();
+  updatePeriodChecks();
+  loadFormForPeriod();
+});
+
+function buildCheckGrids() {
+  buildGrid('quality-grid', QUALITIES, 'q');
+  buildGrid('aggravate-grid', AGGRAVATE, 'agg');
+  buildGrid('relieve-grid', RELIEVE, 'rel');
+  buildGrid('activities-grid', ACTIVITIES, 'act');
+  buildMoodGrid();
+}
+
+function buildGrid(containerId, items, prefix) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = items.map((item,i) => `
+    <label class="check-item">
+      <input type="checkbox" id="${prefix}-${i}" value="${item}">
+      ${item}
+    </label>`).join('');
+}
+
+function buildMoodGrid() {
+  const el = document.getElementById('mood-grid');
+  el.innerHTML = MOODS.map(m => `
+    <button class="mood-btn" onclick="selectMood(this,'${m}')">${m}</button>`).join('');
+}
+
+function selectMood(btn, mood) {
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedMood = mood;
+}
+
+// ════════════════════════════════
+// CORPO / MAPA
+// ════════════════════════════════
+function toggleRegion(name, id) {
+  const el = document.getElementById(id);
+  const idx = selectedRegions.indexOf(name);
+  if (idx === -1) {
+    selectedRegions.push(name);
+    el.classList.add('selected');
+  } else {
+    selectedRegions.splice(idx, 1);
+    el.classList.remove('selected');
+  }
+  updateBodyTags();
+}
+
+function updateBodyTags() {
+  const wrap = document.getElementById('body-tags-display');
+  if (selectedRegions.length === 0) {
+    wrap.innerHTML = '<span style="color:var(--muted);font-size:.82rem">Nenhuma região seleccionada</span>';
+    return;
+  }
+  wrap.innerHTML = selectedRegions.map(r => `
+    <span class="body-tag">${r}
+      <button onclick="removeRegion('${r}')">×</button>
+    </span>`).join('');
+}
+
+function removeRegion(name) {
+  const regMap = {
+    'Cabeça':'reg-cabeca','Pescoço':'reg-pescoco','Ombro Esq.':'reg-ombro-e',
+    'Ombro Dir.':'reg-ombro-d','Tórax':'reg-torax','Abdómen':'reg-abdomen',
+    'Braço Esq.':'reg-braco-e','Braço Dir.':'reg-braco-d','Antebraço Esq.':'reg-anteb-e',
+    'Antebraço Dir.':'reg-anteb-d','Mão Esq.':'reg-mao-e','Mão Dir.':'reg-mao-d',
+    'Lombar/Anca':'reg-lombar','Coxa Esq.':'reg-coxa-e','Coxa Dir.':'reg-coxa-d',
+    'Perna Esq.':'reg-perna-e','Perna Dir.':'reg-perna-d','Pé Esq.':'reg-pe-e','Pé Dir.':'reg-pe-d'
+  };
+  const idx = selectedRegions.indexOf(name);
+  if (idx !== -1) {
+    selectedRegions.splice(idx, 1);
+    const el = document.getElementById(regMap[name]);
+    if (el) el.classList.remove('selected');
+  }
+  updateBodyTags();
+}
+
+// ════════════════════════════════
+// PERÍODOS
+// ════════════════════════════════
+function setPeriod(period) {
+  saveCurrentFormToTemp();
+  currentPeriod = period;
+  ['manha','tarde','noite'].forEach(p => {
+    document.getElementById(`tab-${p}`).classList.toggle('active', p === period);
+  });
+  loadFormForPeriod();
+}
+
+function saveCurrentFormToTemp() {
+  // guarda estado no sessionStorage como buffer
+  const data = collectForm();
+  sessionStorage.setItem(`temp_${currentPeriod}`, JSON.stringify(data));
+}
+
+function loadFormForPeriod() {
+  const today = todayKey();
+  const stored = getEntries()[today]?.[currentPeriod];
+  const temp = sessionStorage.getItem(`temp_${currentPeriod}`);
+  const data = stored || (temp ? JSON.parse(temp) : null);
+  if (data) {
+    restoreForm(data);
+  } else {
+    resetForm();
+  }
+}
+
+function todayKey() {
+  return new Date().toISOString().slice(0,10);
+}
+
+// ════════════════════════════════
+// FORMULÁRIO
+// ════════════════════════════════
+function collectForm() {
+  const getChecked = (prefix, items) =>
+    items.filter((_,i) => document.getElementById(`${prefix}-${i}`)?.checked).map((_,i) => items[i]);
+
+  return {
+    vas: +document.getElementById('vas').value,
+    location: [...selectedRegions],
+    quality: getChecked('q', QUALITIES),
+    aggravate: getChecked('agg', AGGRAVATE),
+    relieve: getChecked('rel', RELIEVE),
+    interfere: +document.getElementById('interfere').value,
+    activities: getChecked('act', ACTIVITIES),
+    mood: selectedMood,
+    sleep: +document.getElementById('sleep').value,
+    medication: document.getElementById('medication').value.trim(),
+    medRelief: +document.getElementById('med-relief').value,
+    notes: document.getElementById('notes').value.trim()
+  };
+}
+
+function restoreForm(data) {
+  document.getElementById('vas').value = data.vas || 0;
+  document.getElementById('vas-display').textContent = data.vas || 0;
+  updateVasColor(data.vas || 0);
+
+  selectedRegions = data.location || [];
+  // reset SVG
+  document.querySelectorAll('.body-region').forEach(el => el.classList.remove('selected'));
+  const regMap = {
+    'Cabeça':'reg-cabeca','Pescoço':'reg-pescoco','Ombro Esq.':'reg-ombro-e',
+    'Ombro Dir.':'reg-ombro-d','Tórax':'reg-torax','Abdómen':'reg-abdomen',
+    'Braço Esq.':'reg-braco-e','Braço Dir.':'reg-braco-d','Antebraço Esq.':'reg-anteb-e',
+    'Antebraço Dir.':'reg-anteb-d','Mão Esq.':'reg-mao-e','Mão Dir.':'reg-mao-d',
+    'Lombar/Anca':'reg-lombar','Coxa Esq.':'reg-coxa-e','Coxa Dir.':'reg-coxa-d',
+    'Perna Esq.':'reg-perna-e','Perna Dir.':'reg-perna-d','Pé Esq.':'reg-pe-e','Pé Dir.':'reg-pe-d'
+  };
+  selectedRegions.forEach(r => { const el = document.getElementById(regMap[r]); if(el) el.classList.add('selected'); });
+  updateBodyTags();
+
+  const setChecks = (prefix, items, selected) =>
+    items.forEach((_,i) => { const el = document.getElementById(`${prefix}-${i}`); if(el) el.checked = (selected||[]).includes(items[i]); });
+
+  setChecks('q', QUALITIES, data.quality);
+  setChecks('agg', AGGRAVATE, data.aggravate);
+  setChecks('rel', RELIEVE, data.relieve);
+  setChecks('act', ACTIVITIES, data.activities);
+
+  document.getElementById('interfere').value = data.interfere || 0;
+  document.getElementById('interfere-display').textContent = data.interfere || 0;
+
+  selectedMood = data.mood || '';
+  document.querySelectorAll('.mood-btn').forEach(b => {
+    b.classList.toggle('selected', b.textContent.trim() === selectedMood.trim());
+  });
+
+  document.getElementById('sleep').value = data.sleep ?? 5;
+  document.getElementById('sleep-display').textContent = data.sleep != null ? data.sleep : '—';
+  document.getElementById('medication').value = data.medication || '';
+  document.getElementById('med-relief').value = data.medRelief ?? 5;
+  document.getElementById('med-relief-display').textContent = data.medRelief != null ? data.medRelief : '—';
+  document.getElementById('notes').value = data.notes || '';
+}
+
+function resetForm() {
+  document.getElementById('vas').value = 0;
+  document.getElementById('vas-display').textContent = 0;
+  updateVasColor(0);
+  selectedRegions = [];
+  document.querySelectorAll('.body-region').forEach(el => el.classList.remove('selected'));
+  updateBodyTags();
+  document.querySelectorAll('.check-item input').forEach(el => el.checked = false);
+  document.getElementById('interfere').value = 0;
+  document.getElementById('interfere-display').textContent = 0;
+  selectedMood = '';
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('sleep').value = 5;
+  document.getElementById('sleep-display').textContent = '—';
+  document.getElementById('medication').value = '';
+  document.getElementById('med-relief').value = 5;
+  document.getElementById('med-relief-display').textContent = '—';
+  document.getElementById('notes').value = '';
+}
+
+function updateVasColor(val) {
+  const el = document.getElementById('vas-display');
+  if (val <= 3) el.style.color = '#22c55e';
+  else if (val <= 6) el.style.color = '#f59e0b';
+  else el.style.color = '#ef4444';
+}
+
+// ════════════════════════════════
+// GUARDAR
+// ════════════════════════════════
+function saveEntry() {
+  const today = todayKey();
+  const data = collectForm();
+  data.timestamp = new Date().toISOString();
+  const all = getEntries();
+  if (!all[today]) all[today] = {};
+  all[today][currentPeriod] = data;
+  localStorage.setItem('pain_diary', JSON.stringify(all));
+  sessionStorage.removeItem(`temp_${currentPeriod}`);
+  updatePeriodChecks();
+  showToast(`✅ Registo de ${labelPeriod(currentPeriod)} guardado!`);
+}
+
+function labelPeriod(p) {
+  return {manha:'Manhã',tarde:'Tarde',noite:'Noite'}[p];
+}
+
+function updatePeriodChecks() {
+  const today = todayKey();
+  const entries = getEntries()[today] || {};
+  ['manha','tarde','noite'].forEach(p => {
+    document.getElementById(`chk-${p}`).textContent = entries[p] ? '✔' : '';
+  });
+}
+
+// ════════════════════════════════
+// ARMAZENAMENTO
+// ════════════════════════════════
+function getEntries() {
+  try { return JSON.parse(localStorage.getItem('pain_diary') || '{}'); } catch { return {}; }
+}
+
+function getAllFlat() {
+  const all = getEntries();
+  const rows = [];
+  Object.keys(all).sort().forEach(date => {
+    ['manha','tarde','noite'].forEach(p => {
+      if (all[date][p]) rows.push({ date, period: p, ...all[date][p] });
+    });
+  });
+  return rows;
+}
+
+// ════════════════════════════════
+// EXPORTAÇÃO
+// ════════════════════════════════
+function exportCSV() {
+  const rows = getAllFlat();
+  if (!rows.length) { showToast('⚠️ Sem dados para exportar.'); return; }
+  const headers = [
+    'Data','Período','Hora','Intensidade_Dor','Localização','Qualidade_Dor',
+    'Factores_Agravantes','Factores_Alívio','Interferência_Actividades',
+    'Actividades_Afectadas','Humor','Qualidade_Sono','Medicação','Alívio_Medicação','Notas'
+  ];
+  const escape = v => `"${String(v).replace(/"/g,'""')}"`;
+  const lines = [headers.join(',')];
+  rows.forEach(r => {
+    lines.push([
+      r.date, labelPeriod(r.period), r.timestamp ? new Date(r.timestamp).toLocaleTimeString('pt-PT') : '',
+      r.vas, escape((r.location||[]).join('; ')), escape((r.quality||[]).join('; ')),
+      escape((r.aggravate||[]).join('; ')), escape((r.relieve||[]).join('; ')),
+      r.interfere, escape((r.activities||[]).join('; ')),
+      escape(r.mood||''), r.sleep??'', escape(r.medication||''), r.medRelief??'', escape(r.notes||'')
+    ].join(','));
+  });
+  downloadFile('diario_dor.csv', lines.join('\n'), 'text/csv');
+  showToast('📥 CSV exportado!');
+}
+
+function exportJSON() {
+  const data = getEntries();
+  if (!Object.keys(data).length) { showToast('⚠️ Sem dados para exportar.'); return; }
+  downloadFile('diario_dor.json', JSON.stringify(data, null, 2), 'application/json');
+  showToast('📥 JSON exportado!');
+}
+
+function downloadFile(name, content, type) {
+  const blob = new Blob([content], { type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function clearAllData() {
+  if (!confirm('Tem a certeza que quer apagar TODOS os registos? Esta acção é irreversível.')) return;
+  localStorage.removeItem('pain_diary');
+  updatePeriodChecks();
+  renderHistory();
+  renderAnalysis();
+  showToast('🗑️ Dados apagados.');
+}
+
+// ════════════════════════════════
+// HISTÓRICO
+// ════════════════════════════════
+function renderHistory() {
+  const rows = getAllFlat();
+  const from = document.getElementById('filter-from').value;
+  const to   = document.getElementById('filter-to').value;
+  const per  = document.getElementById('filter-period').value;
+
+  const filtered = rows.filter(r => {
+    if (from && r.date < from) return false;
+    if (to   && r.date > to)   return false;
+    if (per  && r.period !== per) return false;
+    return true;
+  });
+
+  const tbody = document.getElementById('history-body');
+  const empty = document.getElementById('history-empty');
+
+  if (!filtered.length) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  tbody.innerHTML = filtered.reverse().map(r => `
+    <tr>
+      <td>${r.date}</td>
+      <td><span class="badge badge-${r.period}">${labelPeriod(r.period)}</span></td>
+      <td><strong style="color:${vasColor(r.vas)}">${r.vas}/10</strong></td>
+      <td style="max-width:120px;font-size:.78rem">${(r.location||[]).join(', ')||'—'}</td>
+      <td style="max-width:130px;font-size:.78rem">${(r.quality||[]).slice(0,3).join(', ')||'—'}</td>
+      <td style="font-size:.82rem">${r.mood||'—'}</td>
+      <td style="max-width:100px;font-size:.78rem">${r.medication||'—'}</td>
+      <td>${r.interfere??'—'}/10</td>
+    </tr>`).join('');
+}
+
+function vasColor(v) {
+  if (v <= 3) return '#22c55e';
+  if (v <= 6) return '#f59e0b';
+  return '#ef4444';
+}
+
+// ════════════════════════════════
+// ANÁLISE
+// ════════════════════════════════
+function renderAnalysis() {
+  const days = +document.getElementById('analysis-range').value;
+  let rows = getAllFlat();
+  if (days > 0) {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - days);
+    const cutStr = cutoff.toISOString().slice(0,10);
+    rows = rows.filter(r => r.date >= cutStr);
+  }
+
+  const empty = document.getElementById('analysis-empty');
+  if (rows.length < 2) {
+    empty.style.display = 'block';
+    document.getElementById('stat-grid').innerHTML = '';
+    Object.values(chartInstances).forEach(c => c.destroy());
+    chartInstances = {};
+    return;
+  }
+  empty.style.display = 'none';
+
+  // ── STATS
+  const vasVals = rows.map(r => r.vas);
+  const avg = v => (v.reduce((a,b)=>a+b,0)/v.length).toFixed(1);
+  const max = v => Math.max(...v);
+  const min = v => Math.min(...v);
+  const interVals = rows.map(r => r.interfere ?? 0);
+
+  document.getElementById('stat-grid').innerHTML = `
+    <div class="stat-box"><div class="val">${rows.length}</div><div class="lbl">Total registos</div></div>
+    <div class="stat-box"><div class="val" style="color:${vasColor(+avg(vasVals))}">${avg(vasVals)}</div><div class="lbl">Intensidade média</div></div>
+    <div class="stat-box"><div class="val" style="color:#ef4444">${max(vasVals)}</div><div class="lbl">Intensidade máxima</div></div>
+    <div class="stat-box"><div class="val" style="color:#22c55e">${min(vasVals)}</div><div class="lbl">Intensidade mínima</div></div>
+    <div class="stat-box"><div class="val">${avg(interVals)}</div><div class="lbl">Interferência média</div></div>
+    <div class="stat-box"><div class="val">${new Set(rows.map(r=>r.date)).size}</div><div class="lbl">Dias registados</div></div>
+  `;
+
+  // ── CHART: VAS over time (by day average)
+  const byDay = {};
+  rows.forEach(r => {
+    if (!byDay[r.date]) byDay[r.date] = [];
+    byDay[r.date].push(r.vas);
+  });
+  const days_sorted = Object.keys(byDay).sort();
+  const dayAvg = days_sorted.map(d => (byDay[d].reduce((a,b)=>a+b,0)/byDay[d].length).toFixed(1));
+
+  mkChart('chart-vas', 'line', {
+    labels: days_sorted,
+    datasets: [{
+      label: 'Intensidade média diária',
+      data: dayAvg,
+      borderColor: '#2563eb',
+      backgroundColor: 'rgba(37,99,235,.1)',
+      tension: .4,
+      fill: true,
+      pointRadius: 4
+    }]
+  }, { scales: { y: { min:0, max:10, title: { display:true, text:'VAS (0–10)' } } } });
+
+  // ── CHART: Interference
+  const intByDay = {};
+  rows.forEach(r => {
+    if (!intByDay[r.date]) intByDay[r.date] = [];
+    intByDay[r.date].push(r.interfere ?? 0);
+  });
+  const intDays = Object.keys(intByDay).sort();
+  const intAvg = intDays.map(d => (intByDay[d].reduce((a,b)=>a+b,0)/intByDay[d].length).toFixed(1));
+
+  mkChart('chart-interfere','line',{
+    labels: intDays,
+    datasets:[{
+      label:'Interferência média diária',
+      data: intAvg,
+      borderColor:'#f59e0b',
+      backgroundColor:'rgba(245,158,11,.1)',
+      tension:.4, fill:true, pointRadius:4
+    }]
+  },{ scales:{ y:{ min:0,max:10 } } });
+
+  // ── CHART: Location freq
+  const locCount = {};
+  rows.forEach(r => (r.location||[]).forEach(l => locCount[l] = (locCount[l]||0)+1));
+  const locSorted = Object.entries(locCount).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  mkChart('chart-location','bar',{
+    labels: locSorted.map(x=>x[0]),
+    datasets:[{ label:'Ocorrências', data:locSorted.map(x=>x[1]),
+      backgroundColor:'rgba(37,99,235,.7)', borderRadius:6 }]
+  },{ indexAxis:'y', scales:{ x:{ beginAtZero:true } }, plugins:{ legend:{display:false} } });
+
+  // ── CHART: Quality freq
+  const qCount = {};
+  rows.forEach(r => (r.quality||[]).forEach(q => qCount[q] = (qCount[q]||0)+1));
+  const qSorted = Object.entries(qCount).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  mkChart('chart-quality','bar',{
+    labels: qSorted.map(x=>x[0]),
+    datasets:[{ label:'Ocorrências', data:qSorted.map(x=>x[1]),
+      backgroundColor:'rgba(14,165,233,.7)', borderRadius:6 }]
+  },{ indexAxis:'y', scales:{ x:{ beginAtZero:true } }, plugins:{ legend:{display:false} } });
+
+  // ── CHART: Mood
+  const moodCount = {};
+  rows.forEach(r => { if(r.mood) moodCount[r.mood] = (moodCount[r.mood]||0)+1; });
+  const moodEntries = Object.entries(moodCount).sort((a,b)=>b[1]-a[1]);
+  mkChart('chart-mood','doughnut',{
+    labels: moodEntries.map(x=>x[0]),
+    datasets:[{ data:moodEntries.map(x=>x[1]),
+      backgroundColor:['#22c55e','#64748b','#3b82f6','#ef4444','#f59e0b','#8b5cf6','#0ea5e9','#84cc16'] }]
+  },{});
+
+  // ── CHART: by period
+  const periodAvg = { manha:[], tarde:[], noite:[] };
+  rows.forEach(r => periodAvg[r.period].push(r.vas));
+  const pAvg = p => periodAvg[p].length ? (periodAvg[p].reduce((a,b)=>a+b,0)/periodAvg[p].length).toFixed(1) : 0;
+
+  mkChart('chart-period','bar',{
+    labels:['🌅 Manhã','☀️ Tarde','🌙 Noite'],
+    datasets:[{ label:'Intensidade média', data:[pAvg('manha'),pAvg('tarde'),pAvg('noite')],
+      backgroundColor:['#fef3c7','#dbeafe','#ede9fe'],
+      borderColor:['#d97706','#2563eb','#7c3aed'],
+      borderWidth:2, borderRadius:8 }]
+  },{ scales:{ y:{ min:0,max:10 } }, plugins:{ legend:{display:false} } });
+}
+
+function mkChart(id, type, data, options) {
+  if (chartInstances[id]) { chartInstances[id].destroy(); }
+  const ctx = document.getElementById(id).getContext('2d');
+  chartInstances[id] = new Chart(ctx, {
+    type,
+    data,
+    options: { responsive:true, ...options }
+  });
+}
+
+// ════════════════════════════════
+// NAVEGAÇÃO
+// ════════════════════════════════
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(`page-${name}`).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (name === 'historico') renderHistory();
+  if (name === 'analise') renderAnalysis();
+}
+
+// ════════════════════════════════
+// UTILITÁRIOS
+// ════════════════════════════════
+function updateDateDisplay() {
+  const opts = { weekday:'long', year:'numeric', month:'long', day:'numeric' };
+  document.getElementById('date-display').textContent =
+    new Date().toLocaleDateString('pt-PT', opts);
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
